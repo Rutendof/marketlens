@@ -71,7 +71,9 @@ def test_history_splits_series_by_currency_and_frequency(client):
     assert usd["stats"]["change_pct"] == pytest.approx(9.78, abs=0.01)
     assert usd["currency_scope"] == "iso"
     assert body["series"][1]["currency_scope"] == "local"
-    assert any("local currency" in note for note in body["notes"])
+    assert "local currency" in body["series"][1]["note"]
+    assert usd["note"] is None
+    assert not any("local currency" in note for note in body["notes"])
     assert body["sources"][0]["licence"] == "CC-BY-4.0"
     assert "FAO." in body["sources"][0]["attribution"]
 

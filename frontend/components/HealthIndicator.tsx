@@ -44,15 +44,15 @@ export function HealthIndicator() {
           ];
 
   return (
-    <dl className="divide-y divide-zinc-200 rounded-lg border border-zinc-200 dark:divide-zinc-800 dark:border-zinc-800">
+    <dl className="divide-y divide-line rounded-lg border border-line bg-surface-1">
       {rows.map((row) => (
         <div key={row.label} className="flex items-center justify-between px-4 py-3 text-sm">
-          <dt className="text-zinc-600 dark:text-zinc-400">{row.label}</dt>
+          <dt className="text-ink-2">{row.label}</dt>
           <dd className="flex items-center gap-2 font-medium">
             <span
               aria-hidden
               className={`size-2 rounded-full ${
-                row.ok === null ? "bg-zinc-400" : row.ok ? "bg-emerald-500" : "bg-red-500"
+                row.ok === null ? "bg-ink-3" : row.ok ? "bg-emerald-500" : "bg-red-500"
               }`}
             />
             {row.value}

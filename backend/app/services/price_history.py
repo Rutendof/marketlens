@@ -3,6 +3,7 @@ price type or frequency: each combination becomes its own series."""
 import statistics
 from collections import defaultdict
 from collections.abc import Sequence
+from datetime import date
 
 from sqlalchemy import Row
 
@@ -21,17 +22,49 @@ def series_key(currency: str, unit: str, price_type: str, frequency: str) -> str
     return f"{price_type}:{currency}/{unit}:{frequency}"
 
 
-def _stats(prices: list[float]) -> SeriesStats:
-    first, last = prices[0], prices[-1]
+SEASON_WINDOW_MONTHS = 12
+# A window needs most of its months reported, otherwise its average mostly reflects which season was missed.
+MIN_MONTHS_IN_WINDOW = 10
+
+
+def _months_since(start: date, d: date) -> int:
+    return (d.year - start.year) * 12 + d.month - start.month
+
+
+def _change(items: list[Row], frequency: str) -> tuple[float | None, str]:
+    """Percentage change over the series.
+
+    Annual: first vs last value. Monthly: average of the first 12 calendar months vs the last 12, because
+    comparing two single months mostly measures the season. If either window is too sparse, no figure is given.
+    """
+    if frequency != "monthly":
+        first, last = float(items[0].price), float(items[-1].price)
+        return (round((last - first) / first * 100, 2) if first else None), "first_last"
+
+    first_period, last_period = items[0].period_start, items[-1].period_start
+    if _months_since(first_period, last_period) < 2 * SEASON_WINDOW_MONTHS - 1:
+        return None, "insufficient_coverage"
+    head = [float(r.price) for r in items if _months_since(first_period, r.period_start) < SEASON_WINDOW_MONTHS]
+    tail = [float(r.price) for r in items if _months_since(r.period_start, last_period) < SEASON_WINDOW_MONTHS]
+    if len(head) < MIN_MONTHS_IN_WINDOW or len(tail) < MIN_MONTHS_IN_WINDOW:
+        return None, "insufficient_coverage"
+    start_mean, end_mean = statistics.fmean(head), statistics.fmean(tail)
+    return round((end_mean - start_mean) / start_mean * 100, 2), "12_month_average"
+
+
+def _stats(items: list[Row], frequency: str) -> SeriesStats:
+    prices = [float(r.price) for r in items]
+    change_pct, change_basis = _change(items, frequency)
     return SeriesStats(
         count=len(prices),
         mean=round(statistics.fmean(prices), 4),
         median=round(statistics.median(prices), 4),
         min=min(prices),
         max=max(prices),
-        first=first,
-        last=last,
-        change_pct=round((last - first) / first * 100, 2) if first else None,
+        first=prices[0],
+        last=prices[-1],
+        change_pct=change_pct,
+        change_basis=change_basis,
     )
 
 
@@ -42,7 +75,6 @@ def build_series(rows: Sequence[Row]) -> list[PriceSeries]:
 
     series = []
     for (currency, scope, unit, price_type, frequency), items in groups.items():
-        prices = [float(r.price) for r in items]
         series.append(PriceSeries(
             key=series_key(currency, unit, price_type, frequency),
             currency=currency,
@@ -52,8 +84,9 @@ def build_series(rows: Sequence[Row]) -> list[PriceSeries]:
             frequency=frequency,
             points=[PricePoint(period=r.period_start, price=float(r.price), record_type=r.record_type)
                     for r in items],
-            stats=_stats(prices),
+            stats=_stats(items, frequency),
             estimated_points=sum(r.record_type == RecordType.ESTIMATED for r in items),
+            note=CURRENCY_NOTES.get(currency),
         ))
     # ISO currencies first (comparable across markets), then monthly before annual.
     series.sort(key=lambda s: (s.currency_scope != CurrencyScope.ISO, s.frequency != "monthly", s.currency))
@@ -61,7 +94,8 @@ def build_series(rows: Sequence[Row]) -> list[PriceSeries]:
 
 
 def notes_for(series: list[PriceSeries]) -> list[str]:
-    notes = [CURRENCY_NOTES[c] for c in sorted({s.currency for s in series}) if c in CURRENCY_NOTES]
+    """Notes that apply to the whole response. Series-specific caveats are on each series."""
+    notes = []
     if any(s.estimated_points for s in series):
         notes.append("Some values are estimates rather than reported observations; they are marked as such.")
     notes.append("Historical records from a public dataset. They are not current prices and may not represent "

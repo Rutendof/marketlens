@@ -20,6 +20,9 @@ class SeriesStats(BaseModel):
     first: float
     last: float
     change_pct: float | None
+    # first_last (annual), 12_month_average (monthly: first vs last 12 calendar months), or
+    # insufficient_coverage (monthly data too sparse for a fair comparison; change_pct is null).
+    change_basis: str
 
 
 class PriceSeries(BaseModel):
@@ -34,6 +37,8 @@ class PriceSeries(BaseModel):
     points: list[PricePoint]
     stats: SeriesStats
     estimated_points: int
+    # Caveat specific to this series, e.g. why a local currency can't be compared across markets.
+    note: str | None = None
 
 
 class SourceOut(BaseModel):

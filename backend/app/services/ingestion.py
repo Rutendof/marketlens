@@ -47,7 +47,7 @@ def _ensure_faostat_dataset(engine: Engine, accessed: datetime, last_modified: d
     values = {
         "source_url": faostat.SOURCE_URL,
         "licence": faostat.LICENCE,
-        "attribution": faostat.attribution((last_modified or accessed).year, accessed.strftime("%d %B %Y")),
+        "attribution": faostat.attribution((last_modified or accessed).year, f"{accessed.day} {accessed:%B %Y}"),
         "description": faostat.DESCRIPTION,
     }
     stmt = pg_insert(Dataset).values(
