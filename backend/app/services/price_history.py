@@ -11,11 +11,27 @@ from app.models.enums import CurrencyScope, RecordType
 from app.schemas.prices import PricePoint, PriceSeries, SeriesStats
 
 CURRENCY_NOTES = {
-    "LCU": "LCU is this market's own local currency at the time. It cannot be compared with other markets, "
+    "LCU": "LCU is this country's own local currency at the time. It cannot be compared with other countries, "
            "and long series may break where the currency was redenominated.",
-    "SLC": "SLC is this market's standard local currency, adjusted for redenominations. It cannot be compared "
-           "with other markets.",
+    "SLC": "SLC is this country's standard local currency, adjusted for redenominations. It cannot be compared "
+           "with other countries.",
 }
+
+
+CONVERTED_NOTE = ("These US dollar values are WFP's conversion of the local price, not prices observed in dollars. "
+                  "WFP's exchange rate can differ between markets in the same month.")
+NATIONAL_CURRENCY_NOTE = ("{currency} is a national currency: it compares with other markets in the same country, "
+                          "not with other countries.")
+
+
+def _note(currency: str, scope: str, items: Sequence[Row]) -> str | None:
+    if any(r.record_type == RecordType.CONVERTED for r in items):
+        return CONVERTED_NOTE
+    if currency in CURRENCY_NOTES:
+        return CURRENCY_NOTES[currency]
+    if scope == CurrencyScope.ISO and currency != "USD":
+        return NATIONAL_CURRENCY_NOTE.format(currency=currency)
+    return None
 
 
 def series_key(currency: str, unit: str, price_type: str, frequency: str) -> str:
@@ -86,10 +102,10 @@ def build_series(rows: Sequence[Row]) -> list[PriceSeries]:
                     for r in items],
             stats=_stats(items, frequency),
             estimated_points=sum(r.record_type == RecordType.ESTIMATED for r in items),
-            note=CURRENCY_NOTES.get(currency),
+            note=_note(currency, scope, items),
         ))
-    # ISO currencies first (comparable across markets), then monthly before annual.
-    series.sort(key=lambda s: (s.currency_scope != CurrencyScope.ISO, s.frequency != "monthly", s.currency))
+    # US dollars first (comparable across countries), then monthly before annual.
+    series.sort(key=lambda s: (s.currency != "USD", s.frequency != "monthly", s.price_type, s.currency, s.unit))
     return series
 
 

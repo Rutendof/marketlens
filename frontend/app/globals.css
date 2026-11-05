@@ -1,37 +1,68 @@
 @import "tailwindcss";
 
-/* Design tokens. Light and dark are each chosen, not an automatic inversion. */
+/*
+ * Design tokens. Field green is the brand (navigation, actions); warm paper is the reading surface; ochre
+ * marks the logo and the current place in navigation. Chart series colours are a separate, validated
+ * palette so data never competes with the brand. Light and dark are each chosen, not an inversion.
+ * All text/background pairs meet WCAG AA (4.5:1).
+ */
 :root {
   color-scheme: light;
-  --surface-0: #f5f5f3; /* page */
-  --surface-1: #fcfcfb; /* cards, chart surface */
-  --surface-2: #eeeeeb; /* subtle fills, hover */
-  --border: #e2e1dd;
-  --grid: #e8e7e3;
-  --text-primary: #0b0b0b;
-  --text-secondary: #52514e;
-  --text-muted: #6f6e69;
-  --accent: #2a78d6;
-  --accent-soft: #e7f0fb;
+  --surface-0: #f4f2ec; /* page: warm paper */
+  --surface-1: #fffefb; /* cards, chart surface */
+  --surface-2: #ece9e0; /* subtle fills, hover */
+  --border: #dedad0;
+  --border-strong: #c9c4b6;
+  --grid: #e7e3d9;
+  --text-primary: #1b1a16;
+  --text-secondary: #4a473e;
+  --text-muted: #6b6759;
+  --accent: #1d6040; /* links and selected text */
+  --accent-fill: #1d6040; /* primary buttons, with white text */
+  --accent-soft: #e2eee5;
+  --sidebar: #14271c;
+  --sidebar-hover: #1b3325;
+  --sidebar-active: #22412f;
+  --sidebar-text: #e9efe9;
+  --sidebar-muted: #9db3a5;
+  --ochre: #d9a441;
+  --ochre-ink: #8a5f12; /* ochre for text on light surfaces */
   --series-1: #2a78d6;
+  --series-2: #eb6834;
+  --series-3: #1baf7a;
+  --series-4: #eda100;
+  --series-5: #e87ba4;
   --warning-ink: #8a5a00;
-  --warning-soft: #fdf3dc;
+  --warning-soft: #fbf0d6;
 }
 
 @media (prefers-color-scheme: dark) {
   :root:where(:not([data-theme="light"])) {
     color-scheme: dark;
-    --surface-0: #121211;
-    --surface-1: #1a1a19;
-    --surface-2: #252523;
-    --border: #2f2f2d;
-    --grid: #2a2a28;
-    --text-primary: #f0efec;
-    --text-secondary: #c3c2b7;
-    --text-muted: #9a998f;
-    --accent: #3987e5;
-    --accent-soft: #1b2a3d;
+    --surface-0: #11130f;
+    --surface-1: #181b16;
+    --surface-2: #22261f;
+    --border: #2c3129;
+    --border-strong: #3c4238;
+    --grid: #262a23;
+    --text-primary: #eeeee6;
+    --text-secondary: #c5c7ba;
+    --text-muted: #9a9b8d;
+    --accent: #7fcaa0;
+    --accent-fill: #2a7650;
+    --accent-soft: #1c2f23;
+    --sidebar: #0e1a12;
+    --sidebar-hover: #15261b;
+    --sidebar-active: #1d3426;
+    --sidebar-text: #e9efe9;
+    --sidebar-muted: #93a99a;
+    --ochre: #d9a441;
+    --ochre-ink: #d9a441;
     --series-1: #3987e5;
+    --series-2: #d95926;
+    --series-3: #199e70;
+    --series-4: #c98500;
+    --series-5: #d55181;
     --warning-ink: #f0c36a;
     --warning-soft: #33280f;
   }
@@ -39,17 +70,30 @@
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --surface-0: #121211;
-  --surface-1: #1a1a19;
-  --surface-2: #252523;
-  --border: #2f2f2d;
-  --grid: #2a2a28;
-  --text-primary: #f0efec;
-  --text-secondary: #c3c2b7;
-  --text-muted: #9a998f;
-  --accent: #3987e5;
-  --accent-soft: #1b2a3d;
+  --surface-0: #11130f;
+  --surface-1: #181b16;
+  --surface-2: #22261f;
+  --border: #2c3129;
+  --border-strong: #3c4238;
+  --grid: #262a23;
+  --text-primary: #eeeee6;
+  --text-secondary: #c5c7ba;
+  --text-muted: #9a9b8d;
+  --accent: #7fcaa0;
+  --accent-fill: #2a7650;
+  --accent-soft: #1c2f23;
+  --sidebar: #0e1a12;
+  --sidebar-hover: #15261b;
+  --sidebar-active: #1d3426;
+  --sidebar-text: #e9efe9;
+  --sidebar-muted: #93a99a;
+  --ochre: #d9a441;
+  --ochre-ink: #d9a441;
   --series-1: #3987e5;
+  --series-2: #d95926;
+  --series-3: #199e70;
+  --series-4: #c98500;
+  --series-5: #d55181;
   --warning-ink: #f0c36a;
   --warning-soft: #33280f;
 }
@@ -59,21 +103,30 @@
   --color-surface-1: var(--surface-1);
   --color-surface-2: var(--surface-2);
   --color-line: var(--border);
+  --color-line-strong: var(--border-strong);
   --color-ink: var(--text-primary);
   --color-ink-2: var(--text-secondary);
   --color-ink-3: var(--text-muted);
   --color-accent: var(--accent);
+  --color-accent-fill: var(--accent-fill);
   --color-accent-soft: var(--accent-soft);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-hover: var(--sidebar-hover);
+  --color-sidebar-active: var(--sidebar-active);
+  --color-sidebar-text: var(--sidebar-text);
+  --color-sidebar-muted: var(--sidebar-muted);
+  --color-ochre: var(--ochre);
+  --color-ochre-ink: var(--ochre-ink);
   --color-warning-ink: var(--warning-ink);
   --color-warning-soft: var(--warning-soft);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-plex-sans);
+  --font-mono: var(--font-plex-mono);
 }
 
 body {
   background: var(--surface-0);
   color: var(--text-primary);
-  font-family: var(--font-geist-sans), system-ui, sans-serif;
+  font-family: var(--font-plex-sans), system-ui, sans-serif;
 }
 
 :focus-visible {

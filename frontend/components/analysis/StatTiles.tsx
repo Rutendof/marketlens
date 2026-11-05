@@ -1,3 +1,4 @@
+import { StatStrip } from "@/components/ui";
 import type { PriceSeries } from "@/lib/api";
 import { formatPercent, formatPeriod, formatPrice, unitLabel } from "@/lib/format";
 
@@ -25,15 +26,5 @@ export function StatTiles({ series }: { series: PriceSeries }) {
     changeTile(series, first, last),
   ];
 
-  return (
-    <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-line bg-line lg:grid-cols-4">
-      {tiles.map((tile) => (
-        <div key={tile.label} className="bg-surface-1 px-4 py-3">
-          <dt className="text-sm text-ink-2">{tile.label}</dt>
-          <dd className="mt-1 text-xl font-semibold tabular-nums tracking-tight">{tile.value}</dd>
-          <dd className="mt-0.5 truncate text-xs text-ink-3">{tile.detail}</dd>
-        </div>
-      ))}
-    </dl>
-  );
+  return <StatStrip items={tiles} />;
 }

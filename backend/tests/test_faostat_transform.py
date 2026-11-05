@@ -81,3 +81,17 @@ def test_missing_column_is_a_schema_error(tmp_path):
 def test_empty_file_is_a_schema_error(tmp_path):
     with pytest.raises(SchemaError, match="no data"):
         faostat.transform(faostat.read_raw(write_file(tmp_path / "empty.csv", [])))
+
+
+def test_utf8_file_is_decoded_as_utf8(tmp_path):
+    # Current FAOSTAT bulk files are UTF-8; reading them as latin-1 turned "Maté" into "MatÃ©".
+    rows = [row(item="671", element="5532", value="300"), row(area="902", element="5532", value="200")]
+    result = faostat.transform(faostat.read_raw(write_file(tmp_path / "utf8.csv", rows, encoding="utf-8")))
+    assert set(result.records.commodity_name) == {"Maté leaves", "Maize (corn)"}
+    assert "Ïsle Testa" in set(result.records.market_source_name)
+
+
+def test_latin1_file_still_decodes(tmp_path):
+    rows = [row(item="671", element="5532", value="300")]
+    result = faostat.transform(faostat.read_raw(write_file(tmp_path / "latin1.csv", rows, encoding="latin-1")))
+    assert list(result.records.commodity_name) == ["Maté leaves"]

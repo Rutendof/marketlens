@@ -1,40 +1,15 @@
 "use client";
 
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useCallback } from "react";
-
 import { PriceChart } from "@/components/analysis/PriceChart";
 import { PriceTable } from "@/components/analysis/PriceTable";
 import { StatTiles } from "@/components/analysis/StatTiles";
+import { Message, Panel, Select } from "@/components/ui";
 import { useApi } from "@/hooks/useApi";
+import { useUrlParams } from "@/hooks/useUrlParams";
 import { api, type PriceSeries } from "@/lib/api";
 import { seriesLabel } from "@/lib/format";
 
 const DEFAULT_COMMODITY = "Tomatoes";
-
-function Select({ id, label, value, onChange, disabled, children }: {
-  id: string;
-  label: string;
-  value: string;
-  onChange: (value: string) => void;
-  disabled?: boolean;
-  children: React.ReactNode;
-}) {
-  return (
-    <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-      <label htmlFor={id} className="text-sm font-medium text-ink-2">{label}</label>
-      <select
-        id={id}
-        value={value}
-        disabled={disabled}
-        onChange={(event) => onChange(event.target.value)}
-        className="h-10 w-full rounded-md border border-line bg-surface-1 px-3 text-sm text-ink disabled:opacity-60"
-      >
-        {children}
-      </select>
-    </div>
-  );
-}
 
 function SeriesTabs({ series, selected, onSelect }: {
   series: PriceSeries[];
@@ -59,7 +34,7 @@ function SeriesTabs({ series, selected, onSelect }: {
             }`}
           >
             {seriesLabel(s)}
-            {s.currency_scope === "iso" && <span className="ml-1.5 text-xs text-ink-3">comparable</span>}
+            {s.currency === "USD" && <span className="ml-1.5 text-xs text-ink-3">comparable</span>}
           </button>
         );
       })}
@@ -67,38 +42,11 @@ function SeriesTabs({ series, selected, onSelect }: {
   );
 }
 
-function Panel({ children }: { children: React.ReactNode }) {
-  return <div className="rounded-lg border border-line bg-surface-1 p-4 sm:p-6">{children}</div>;
-}
-
-function Message({ title, children }: { title: string; children?: React.ReactNode }) {
-  return (
-    <Panel>
-      <p className="font-medium">{title}</p>
-      {children && <p className="mt-1 text-sm text-ink-2">{children}</p>}
-    </Panel>
-  );
-}
-
 export function PriceExplorer() {
-  const router = useRouter();
-  const pathname = usePathname();
-  const params = useSearchParams();
-
-  const setParams = useCallback(
-    (updates: Record<string, string | null>) => {
-      const next = new URLSearchParams(params.toString());
-      for (const [key, value] of Object.entries(updates)) {
-        if (value) next.set(key, value);
-        else next.delete(key);
-      }
-      router.replace(`${pathname}?${next.toString()}`, { scroll: false });
-    },
-    [params, pathname, router],
-  );
+  const [params, setParams] = useUrlParams();
 
   const category = params.get("category") ?? "";
-  const categories = useApi("categories", (signal) => api.categories(signal));
+  const categories = useApi("categories", (signal) => api.categories({}, signal));
   const commodities = useApi(`commodities:${category}`, (signal) =>
     api.commodities({ category: category || undefined }, signal),
   );
@@ -143,7 +91,7 @@ export function PriceExplorer() {
         </Select>
         <Select
           id="commodity"
-          label="Commodity"
+          label="Product"
           value={commodityId ?? ""}
           disabled={!commodityList.length}
           onChange={(value) => setParams({ commodity: value, series: null })}
@@ -187,7 +135,8 @@ export function PriceExplorer() {
                 {data.commodity.name} <span className="font-normal text-ink-2">in {data.market.label}</span>
               </h2>
               <p className="text-sm text-ink-3">
-                {seriesLabel(series)} · producer price
+                {seriesLabel(series)}
+                {series.price_type === "producer" && " · producer price"}
                 {series.estimated_points > 0 && (
                   <span className="ml-2 inline-flex items-center gap-1.5">
                     <svg width="10" height="10" aria-hidden><circle cx="5" cy="5" r="3.5" fill="none" stroke="var(--series-1)" strokeWidth="2" /></svg>
@@ -201,7 +150,8 @@ export function PriceExplorer() {
           {series.note && (
             <p className="rounded-md bg-warning-soft px-4 py-3 text-sm text-warning-ink">
               {series.note}
-              {data.series.some((s) => s.currency_scope === "iso") && " Use the USD series to compare markets."}
+              {series.currency !== "USD" && data.series.some((s) => s.currency === "USD") &&
+                ' Use the USD series to compare countries.'}
             </p>
           )}
           <PriceTable series={series} />

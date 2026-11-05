@@ -1,33 +1,36 @@
 import Link from "next/link";
 
-import { HealthIndicator } from "@/components/HealthIndicator";
+import { HowItWorks } from "@/components/overview/HowItWorks";
+import { OverviewDashboard } from "@/components/overview/OverviewDashboard";
+import { Page, PageHeader } from "@/components/ui";
 
 export default function Home() {
   return (
-    <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-12 sm:px-6">
-      <div className="grid gap-10 lg:grid-cols-[1fr_20rem]">
-        <section className="max-w-2xl space-y-5">
-          <h1 className="text-4xl font-semibold tracking-tight">MarketLens</h1>
-          <p className="text-lg text-ink-2">
-            Exploring food prices, market trends and supply chain insights through open data and analytics.
-          </p>
-          <p className="text-ink-2">
-            MarketLens brings public food price datasets into one place, checks and cleans them, and keeps
-            prices in different currencies, units and reporting frequencies apart so that every comparison is a
-            fair one.
-          </p>
-          <Link
-            href="/analysis"
-            className="inline-flex h-10 items-center rounded-md bg-accent px-4 text-sm font-medium text-white hover:opacity-90"
-          >
-            Explore price history
-          </Link>
-        </section>
-        <aside aria-labelledby="status-heading" className="space-y-3">
-          <h2 id="status-heading" className="text-sm font-medium text-ink-2">System status</h2>
-          <HealthIndicator />
-        </aside>
-      </div>
-    </main>
+    <Page>
+      <PageHeader
+        title="Food prices, from farm to market"
+        actions={
+          <>
+            <Link
+              href="#how-it-works"
+              className="inline-flex h-9 items-center rounded-md border border-line-strong bg-surface-1 px-3.5 text-sm font-medium text-ink hover:bg-surface-2"
+            >
+              How it works
+            </Link>
+            <Link
+              href="/compare"
+              className="inline-flex h-9 items-center rounded-md bg-accent-fill px-3.5 text-sm font-medium text-white hover:brightness-110"
+            >
+              Compare countries
+            </Link>
+          </>
+        }
+      >
+        What farmers are paid in 182 countries since 1991 (FAOSTAT), and what food costs in 2,700 town and city
+        markets (WFP). Historical records, checked before use, not today&apos;s prices.
+      </PageHeader>
+      <OverviewDashboard />
+      <HowItWorks />
+    </Page>
   );
 }

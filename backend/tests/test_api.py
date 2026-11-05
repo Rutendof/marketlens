@@ -1,25 +1,4 @@
 import pytest
-from fastapi.testclient import TestClient
-from sqlalchemy.orm import sessionmaker
-
-from app.core.db import get_db
-from app.main import app
-from app.services.ingestion import import_faostat
-from tests.factories import sample_rows, write_file
-
-
-@pytest.fixture
-def client(db_engine, tmp_path):
-    import_faostat(db_engine, write_file(tmp_path / "sample.csv", sample_rows()), max_rejected_share=0.5)
-    Session = sessionmaker(bind=db_engine)
-
-    def override():
-        with Session() as session:
-            yield session
-
-    app.dependency_overrides[get_db] = override
-    yield TestClient(app)
-    app.dependency_overrides.clear()
 
 
 def ids(client):
@@ -49,20 +28,21 @@ def test_categories(client):
 def test_markets_filtered_by_commodity(client):
     commodities, _ = ids(client)
     body = client.get("/api/markets", params={"commodity_id": commodities["Tomatoes"]}).json()
-    assert [m["label"] for m in body["items"]] == ["Market B"]
+    assert [m["label"] for m in body["items"]] == ["Ïsle Testa"]
 
 
-def test_api_never_exposes_source_geography(client):
-    _, markets = ids(client)
-    payloads = [client.get("/api/markets").text, client.get(f"/api/markets/{markets['Market A']}").text]
-    for text in payloads:
-        assert "Testland" not in text and "Testa" not in text and "source" not in text
+def test_markets_are_named_by_country_and_sorted_by_name(client):
+    body = client.get("/api/markets").json()
+    assert [m["label"] for m in body["items"]] == ["Ïsle Testa", "Testland"]  # accents sort with their base letter
+    assert client.get("/api/markets/search", params={"q": "testa"}).json()["items"][0]["label"] == "Ïsle Testa"
+    # Internal provenance fields stay internal.
+    assert "faostat:" not in client.get("/api/markets").text
 
 
 def test_history_splits_series_by_currency_and_frequency(client):
     commodities, markets = ids(client)
     body = client.get("/api/prices/history", params={
-        "commodity_id": commodities["Maize (corn)"], "market_id": markets["Market A"]}).json()
+        "commodity_id": commodities["Maize (corn)"], "market_id": markets["Testland"]}).json()
 
     keys = [s["key"] for s in body["series"]]
     assert keys == ["producer:USD/tonne:annual", "producer:LCU/tonne:monthly", "producer:LCU/tonne:annual"]
@@ -80,7 +60,7 @@ def test_history_splits_series_by_currency_and_frequency(client):
 
 def test_history_filters(client):
     commodities, markets = ids(client)
-    params = {"commodity_id": commodities["Maize (corn)"], "market_id": markets["Market A"]}
+    params = {"commodity_id": commodities["Maize (corn)"], "market_id": markets["Testland"]}
     monthly = client.get("/api/prices/history", params={**params, "frequency": "monthly"}).json()
     assert [s["key"] for s in monthly["series"]] == ["producer:LCU/tonne:monthly"]
     windowed = client.get("/api/prices/history", params={**params, "currency": "USD", "start": "2021-01-01"}).json()
@@ -90,7 +70,7 @@ def test_history_filters(client):
 def test_history_marks_estimated_points(client):
     commodities, markets = ids(client)
     body = client.get("/api/prices/history", params={
-        "commodity_id": commodities["Tomatoes"], "market_id": markets["Market B"], "currency": "USD"}).json()
+        "commodity_id": commodities["Tomatoes"], "market_id": markets["Ïsle Testa"], "currency": "USD"}).json()
     assert body["series"][0]["estimated_points"] == 1
     assert any("estimates" in note for note in body["notes"])
 
@@ -98,7 +78,7 @@ def test_history_marks_estimated_points(client):
 def test_history_with_no_data_returns_empty_series(client):
     commodities, markets = ids(client)
     body = client.get("/api/prices/history", params={
-        "commodity_id": commodities["Tomatoes"], "market_id": markets["Market A"]}).json()
+        "commodity_id": commodities["Tomatoes"], "market_id": markets["Testland"]}).json()
     assert body["series"] == [] and body["notes"] == []
 
 
@@ -114,7 +94,7 @@ def test_history_rejects_bad_input(client, params, status):
 def test_history_rejects_inverted_date_range(client):
     commodities, markets = ids(client)
     response = client.get("/api/prices/history", params={
-        "commodity_id": commodities["Tomatoes"], "market_id": markets["Market B"],
+        "commodity_id": commodities["Tomatoes"], "market_id": markets["Ïsle Testa"],
         "start": "2022-01-01", "end": "2020-01-01"})
     assert response.status_code == 422
 

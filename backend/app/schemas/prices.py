@@ -2,7 +2,7 @@ from datetime import date
 
 from pydantic import BaseModel
 
-from app.schemas.catalog import CommodityOut, MarketOut
+from app.schemas.catalog import CommodityOut, MarketOut, ReferenceSeries
 
 
 class PricePoint(BaseModel):
@@ -53,5 +53,31 @@ class PriceHistoryOut(BaseModel):
     commodity: CommodityOut
     market: MarketOut
     series: list[PriceSeries]
+    sources: list[SourceOut]
+    notes: list[str]
+
+
+class CommonPeriod(BaseModel):
+    first: date
+    last: date
+
+
+class ComparedMarket(BaseModel):
+    market: MarketOut
+    comparable: bool
+    # Why the market isn't drawn with the others; null when it is.
+    reason: str | None
+    available_series: list[str]
+    series: PriceSeries | None
+    # Change between the first and last years every comparable market reported; null when this market
+    # lacks a value in either year or there is no shared period.
+    common_change_pct: float | None
+
+
+class ComparisonOut(BaseModel):
+    commodity: CommodityOut
+    reference_series: ReferenceSeries
+    markets: list[ComparedMarket]
+    common_period: CommonPeriod | None
     sources: list[SourceOut]
     notes: list[str]

@@ -124,3 +124,18 @@ def test_default_gate_rejects_the_dirty_sample(db_engine, sample_file):
     outcome = ingestion.import_faostat(db_engine, sample_file)
     assert outcome.status is ImportStatus.FAILED
     assert "limit 5%" in outcome.message
+
+
+def test_forced_reimport_repairs_names_stored_with_the_wrong_encoding(db_engine, tmp_path):
+    path = write_file(tmp_path / "utf8.csv", [row(area="902", item="671", element="5532", value="300")],
+                      encoding="utf-8")
+    ingestion.import_faostat(db_engine, path)
+    with db_engine.begin() as conn:  # what the latin-1 reader used to store
+        conn.execute(Commodity.__table__.update().values(name="MatÃ© leaves"))
+        conn.execute(Market.__table__.update().values(source_name="Ãsle Testa"))
+
+    ingestion.import_faostat(db_engine, path, force=True)
+    with db_engine.connect() as conn:
+        assert conn.scalar(select(Commodity.name)) == "Maté leaves"
+        assert conn.scalar(select(Market.source_name)) == "Ïsle Testa"
+        assert conn.scalar(select(Market.display_label)) == "Market A"  # the public label never changes

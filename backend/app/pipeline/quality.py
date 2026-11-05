@@ -59,7 +59,7 @@ def build_report(result: TransformResult, max_rejected_share: float = MAX_REJECT
             {"first": str(records["period_start"].min()), "last": str(records["period_start"].max())}
             if len(records) else None
         ),
-        # Row numbers only: rejected rows can carry source geography, which reports must not surface.
+        # Row numbers and reasons only: enough to find a row in the source file without copying its contents.
         "rejected_sample": result.rejected[["source_row", "reason"]].head(SAMPLE_SIZE).to_dict("records"),
     }
     return QualityReport(
