@@ -18,7 +18,8 @@ function Provenance({ dataset }: { dataset: Detail }) {
     ["Downloaded", dataset.downloaded_at ? formatDate(dataset.downloaded_at) : "Not recorded"],
     ["Last loaded", dataset.imported_at ? formatDateTime(dataset.imported_at) : "Never"],
     ["Price records", formatCount(dataset.records)],
-    ["Products · countries", `${formatCount(dataset.commodities)} · ${formatCount(dataset.markets)}`],
+    // FAOSTAT markets are countries and WFP markets are towns and cities, so the neutral word is "markets".
+    ["Products · markets", `${formatCount(dataset.commodities)} · ${formatCount(dataset.markets)}`],
     ["Years", dataset.first_period && dataset.last_period ? formatPeriodRange(dataset.first_period, dataset.last_period) : "—"],
   ];
   return (
