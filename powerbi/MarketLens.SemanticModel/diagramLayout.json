@@ -1,0 +1,100 @@
+{
+  "version": "1.1.0",
+  "diagrams": [
+    {
+      "ordinal": 0,
+      "scrollPosition": {
+        "x": 0,
+        "y": 0
+      },
+      "nodes": [
+        {
+          "location": {
+            "x": 221.47144473931621,
+            "y": 579.89067993753019
+          },
+          "nodeIndex": "Calendar",
+          "nodeLineageTag": "d11a0e5d-3ed3-55f7-95a7-dd4444c46ef9",
+          "size": {
+            "height": 248,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 639.63634767989242,
+            "y": 491.95792019048213
+          },
+          "nodeIndex": "Datasets",
+          "nodeLineageTag": "bf6e2ddc-0073-564f-b33c-7c9f2aeb608c",
+          "size": {
+            "height": 296,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 640.32436058672226,
+            "y": 140.74867207899683
+          },
+          "nodeIndex": "Imports",
+          "nodeLineageTag": "46577ac5-2f78-5566-877d-701cda7872a4",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 50,
+            "y": 209.71443404907558
+          },
+          "nodeIndex": "Markets",
+          "nodeLineageTag": "f9dd200f-05bd-5625-b6b1-7e328c4fc9ee",
+          "size": {
+            "height": 248,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 353.60715928386321,
+            "y": 226.43067171028986
+          },
+          "nodeIndex": "Prices",
+          "nodeLineageTag": "3227ba71-f8d4-5c5f-bf89-b27221c7af14",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 0
+        },
+        {
+          "location": {
+            "x": 337.05806561308771,
+            "y": -50
+          },
+          "nodeIndex": "Products",
+          "nodeLineageTag": "2fc8d4a2-6a18-5d27-b012-bc20744d4a90",
+          "size": {
+            "height": 224,
+            "width": 234
+          },
+          "zIndex": 0
+        }
+      ],
+      "name": "All tables",
+      "zoomValue": 100,
+      "pinKeyFieldsToTop": false,
+      "showExtraHeaderInfo": false,
+      "hideKeyFieldsWhenCollapsed": false,
+      "tablesLocked": false
+    }
+  ],
+  "selectedDiagram": "All tables",
+  "defaultDiagram": "All tables"
+}

@@ -13,7 +13,7 @@ FAOSTAT data showed (see [data_sources.md](data_sources.md)) and for GIEWS, the 
 | Unique key on `(dataset_id, commodity_id, market_id, price_type, currency, unit, frequency, period_start)` | Makes import idempotent: re-running an import updates rows instead of duplicating them. |
 | A dataset is the logical source (e.g. *FAOSTAT: Producer Prices*); each imported file is a `data_import_logs` row with its `file_sha256` | A new release of the same dataset updates its records instead of creating a second copy. The file hash stops the same file being imported twice by accident. |
 | `datasets.source_last_modified`, `downloaded_at`, `attribution` | Records the provenance the brief requires (§4.3), including the exact citation FAO asks for. |
-| `markets.display_label` separate from `source_name`, plus `source_country_code` | Neutral labels ("Market A") for presentation; original geography preserved internally (brief §5). |
+| `markets.display_label` separate from `source_name`, plus `source_country_code` | Originally the neutral label shown instead of the country (brief §5). Country names (`source_name`) are now shown; `display_label` remains as a stable short code but is not exposed. |
 | `commodities.source_code`, `source_code_system` (e.g. `CPC`) | Lets a second dataset's commodity be matched to an existing one deliberately, not by fuzzy name. |
 | `data_import_logs.records_inserted` / `records_updated` | "Processed" alone doesn't show whether a re-import changed anything. |
 
@@ -66,8 +66,40 @@ IDs are UUIDs, as in the brief. Times are stored as `timestamptz`.
 
 Result of the first full import: 886,061 price records, 182 markets, 214 commodities, 56 rows rejected (zero prices).
 
+## WFP mapping
+
+Added by migration `a7c2d4e9b1f0`: `market_type = city` and `record_type = converted`. Details and the import
+result are in [data_sources.md](data_sources.md#mapping-implemented-in-backendapppipelinewfppy-migration-a7c2d4e9b1f0).
+
+| WFP | MarketLens |
+| --- | --- |
+| Market (`market_id`, `admin1`, `countryiso3`) | `markets` row: `source_market_id = "wfp:<id>"`, `market_type = city`, `region_label = admin1`, `source_country_code = ISO3` |
+| Commodity (`commodity_id`) | `commodities` row: `source_code_system = WFP` (not merged with CPC products) |
+| `price` in `currency` | `currency = ISO code`, `currency_scope = iso`, `record_type = observed` |
+| `usdprice` | Second record, `currency = USD`, `record_type = converted` |
+| `pricetype`, `unit`, `date` | `price_type = retail / wholesale`, unit as reported, monthly `period_start` |
+
+`currency_scope = iso` for a national currency such as KES means it is comparable between markets of the same
+country, but not with other countries; only `USD` compares across countries.
+
+## Countries and reporting (migration `c3e8f1a2d5b7`)
+
+```
+countries           iso3 (PK), m49 (unique), name        seeded from backend/app/reference/countries.csv (ISO 3166-1)
+```
+
+FAOSTAT markets carry M49 codes and WFP markets ISO3 codes in `source_country_code`; `countries` resolves both to
+one country. Former states FAOSTAT still reports (USSR, Czechoslovakia, …) have no ISO entry and keep their own
+name.
+
+The `reporting` schema holds read-only views for BI tools: `fact_price`, `fact_import`, `dim_product`,
+`dim_market`, `dim_country`, `dim_dataset`, `dim_date`. A login created by
+`powerbi/setup/create_reporting_role.sql` can read these views and nothing else. See [reporting.md](reporting.md).
+
 ## Comparability rule
 
 Two series can be compared directly only when all of these match: `currency`, `unit`, `price_type`
-and `frequency`. When `currency_scope = local`, they must also come from the **same market**.
+and `frequency`. When `currency_scope = local`, they must also come from the **same market**. A national ISO
+currency other than USD (WFP's KES, ETB, …) compares only between markets of the **same country**. WFP's
+`converted` USD records compare across countries, but only as WFP's conversion.
 Anything else returns an explanation rather than a comparison (brief §7.6).

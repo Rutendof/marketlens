@@ -1,0 +1,190 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.13.0/schema.json",
+  "name": "2472e4e4fc115d3b8ffa",
+  "position": {
+    "x": 244,
+    "y": 196,
+    "z": 16000,
+    "width": 1012,
+    "height": 250,
+    "tabOrder": 16000
+  },
+  "visual": {
+    "visualType": "tableEx",
+    "drillFilterOtherVisuals": true,
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Datasets"
+                    }
+                  },
+                  "Property": "Source"
+                }
+              },
+              "queryRef": "Datasets.Source",
+              "nativeQueryRef": "Source"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Imports"
+                    }
+                  },
+                  "Property": "File"
+                }
+              },
+              "queryRef": "Imports.File",
+              "nativeQueryRef": "File"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Imports"
+                    }
+                  },
+                  "Property": "Started at"
+                }
+              },
+              "queryRef": "Imports.Started at",
+              "nativeQueryRef": "Started at"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Imports"
+                    }
+                  },
+                  "Property": "Status"
+                }
+              },
+              "queryRef": "Imports.Status",
+              "nativeQueryRef": "Status"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Imports"
+                    }
+                  },
+                  "Property": "Quality check"
+                }
+              },
+              "queryRef": "Imports.Quality check",
+              "nativeQueryRef": "Quality check"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Imports"
+                    }
+                  },
+                  "Property": "Rows read"
+                }
+              },
+              "queryRef": "Imports.Rows read",
+              "nativeQueryRef": "Rows read"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Imports"
+                    }
+                  },
+                  "Property": "Records inserted"
+                }
+              },
+              "queryRef": "Imports.Records inserted",
+              "nativeQueryRef": "Records inserted"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Imports"
+                    }
+                  },
+                  "Property": "Rows rejected"
+                }
+              },
+              "queryRef": "Imports.Rows rejected",
+              "nativeQueryRef": "Rows rejected"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Imports"
+                    }
+                  },
+                  "Property": "Rows excluded"
+                }
+              },
+              "queryRef": "Imports.Rows excluded",
+              "nativeQueryRef": "Rows excluded"
+            }
+          ]
+        }
+      },
+      "sortDefinition": {
+        "sort": [
+          {
+            "field": {
+              "Column": {
+                "Expression": {
+                  "SourceRef": {
+                    "Entity": "Imports"
+                  }
+                },
+                "Property": "Started at"
+              }
+            },
+            "direction": "Descending"
+          }
+        ],
+        "isDefaultSort": false
+      }
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Import history'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

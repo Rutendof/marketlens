@@ -1,0 +1,103 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.13.0/schema.json",
+  "name": "1efe27c507f658d380ec",
+  "position": {
+    "x": 691,
+    "y": 458,
+    "z": 18000,
+    "width": 565,
+    "height": 226,
+    "tabOrder": 18000
+  },
+  "visual": {
+    "visualType": "tableEx",
+    "drillFilterOtherVisuals": true,
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Datasets"
+                    }
+                  },
+                  "Property": "Dataset"
+                }
+              },
+              "queryRef": "Datasets.Dataset",
+              "nativeQueryRef": "Dataset"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Datasets"
+                    }
+                  },
+                  "Property": "Source"
+                }
+              },
+              "queryRef": "Datasets.Source",
+              "nativeQueryRef": "Source"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Datasets"
+                    }
+                  },
+                  "Property": "Licence"
+                }
+              },
+              "queryRef": "Datasets.Licence",
+              "nativeQueryRef": "Licence"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Datasets"
+                    }
+                  },
+                  "Property": "Source last modified"
+                }
+              },
+              "queryRef": "Datasets.Source last modified",
+              "nativeQueryRef": "Source last modified",
+              "displayName": "Last modified"
+            }
+          ]
+        }
+      }
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Datasets and licences'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

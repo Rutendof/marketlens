@@ -1,0 +1,166 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.13.0/schema.json",
+  "name": "c353bfef2a9354429528",
+  "position": {
+    "x": 244,
+    "y": 470,
+    "z": 18000,
+    "width": 583,
+    "height": 214,
+    "tabOrder": 18000
+  },
+  "visual": {
+    "visualType": "tableEx",
+    "drillFilterOtherVisuals": true,
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Datasets"
+                    }
+                  },
+                  "Property": "Source"
+                }
+              },
+              "queryRef": "Datasets.Source",
+              "nativeQueryRef": "Source"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Prices"
+                    }
+                  },
+                  "Property": "Price type"
+                }
+              },
+              "queryRef": "Prices.Price type",
+              "nativeQueryRef": "Price type"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Prices"
+                    }
+                  },
+                  "Property": "Frequency"
+                }
+              },
+              "queryRef": "Prices.Frequency",
+              "nativeQueryRef": "Frequency"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Prices"
+                    }
+                  },
+                  "Property": "Currency kind"
+                }
+              },
+              "queryRef": "Prices.Currency kind",
+              "nativeQueryRef": "Currency kind",
+              "displayName": "Currency"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Prices"
+                    }
+                  },
+                  "Property": "Price records"
+                }
+              },
+              "queryRef": "Prices.Price records",
+              "nativeQueryRef": "Price records",
+              "displayName": "Records"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Prices"
+                    }
+                  },
+                  "Property": "Markets reporting"
+                }
+              },
+              "queryRef": "Prices.Markets reporting",
+              "nativeQueryRef": "Markets reporting",
+              "displayName": "Markets"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Prices"
+                    }
+                  },
+                  "Property": "Years covered"
+                }
+              },
+              "queryRef": "Prices.Years covered",
+              "nativeQueryRef": "Years covered",
+              "displayName": "Years"
+            }
+          ]
+        }
+      },
+      "sortDefinition": {
+        "sort": [
+          {
+            "field": {
+              "Measure": {
+                "Expression": {
+                  "SourceRef": {
+                    "Entity": "Prices"
+                  }
+                },
+                "Property": "Price records"
+              }
+            },
+            "direction": "Descending"
+          }
+        ],
+        "isDefaultSort": false
+      }
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'What can be compared'"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

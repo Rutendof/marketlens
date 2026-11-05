@@ -7,12 +7,17 @@ from pathlib import Path
 
 import pytest
 from alembic import command
+from fastapi.testclient import TestClient
 from alembic.config import Config
 from sqlalchemy import create_engine, text
 from sqlalchemy.engine import make_url
+from sqlalchemy.orm import sessionmaker
 
 from app.core.config import settings
-from app.core.db import Base
+from app.core.db import Base, get_db
+from app.main import app
+from app.services.ingestion import import_faostat
+from tests.factories import sample_rows, write_file
 
 BACKEND_DIR = Path(__file__).resolve().parents[1]
 
@@ -41,7 +46,23 @@ def engine():
 
 @pytest.fixture
 def db_engine(engine):
-    tables = ", ".join(table.name for table in Base.metadata.sorted_tables)
+    # Reference tables seeded by migrations (countries) are kept.
+    tables = ", ".join(t.name for t in Base.metadata.sorted_tables if t.name != "countries")
     with engine.begin() as conn:
         conn.execute(text(f"TRUNCATE {tables} CASCADE"))
     return engine
+
+
+@pytest.fixture
+def client(db_engine, tmp_path):
+    """API client over a database loaded with `sample_rows()`."""
+    import_faostat(db_engine, write_file(tmp_path / "sample.csv", sample_rows()), max_rejected_share=0.5)
+    Session = sessionmaker(bind=db_engine)
+
+    def override():
+        with Session() as session:
+            yield session
+
+    app.dependency_overrides[get_db] = override
+    yield TestClient(app)
+    app.dependency_overrides.clear()

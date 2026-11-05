@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "SemanticModel",
+    "displayName": "MarketLens"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "328dd311-d3c2-4ebd-bc77-d4aef055a9c3"
+  }
+}

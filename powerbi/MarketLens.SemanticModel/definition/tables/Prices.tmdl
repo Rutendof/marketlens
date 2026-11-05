@@ -1,0 +1,234 @@
+/// One row per price record. Prices are only comparable within one series (price type, currency, unit and frequency); see the Series column.
+table Prices
+	lineageTag: 3227ba71-f8d4-5c5f-bf89-b27221c7af14
+
+	/// Number of price records in the current filter.
+	measure 'Price records' = COUNTROWS ( Prices )
+		formatString: #,0
+		displayFolder: Coverage
+		lineageTag: 9ae121ec-d67f-5719-947a-5c94359d2a23
+
+	/// How many distinct series (price type, currency, unit, frequency) the current filter contains. Price measures only return a value when this is 1.
+	measure 'Series in view' = DISTINCTCOUNT ( Prices[Series] )
+		formatString: 0
+		displayFolder: Comparability
+		lineageTag: 7d0e5bed-8b42-57c6-af3f-89fc25bc99b9
+
+	/// Explains whether the price measures can be read in the current filter.
+	measure Comparability =
+			SWITCH (
+			    TRUE (),
+			    [Price records] = 0, "No prices in this selection",
+			    [Series in view] = 1, "One series: " & SELECTEDVALUE ( Prices[Series] ),
+			    "Mixed series (" & [Series in view] & "): choose one series to see prices"
+			)
+		displayFolder: Comparability
+		lineageTag: 8c54f98b-d882-5b99-b802-43d9af435778
+
+	/// Median price, only when one series is in view; blank when currencies, units, price types or frequencies are mixed.
+	measure 'Median price' = IF ( [Series in view] = 1, MEDIAN ( Prices[Price] ) )
+		formatString: #,0.00
+		displayFolder: Prices
+		lineageTag: 1224d42c-c9ad-5ef8-9110-4d36990c75d4
+
+	/// Mean price, only when one series is in view.
+	measure 'Average price' = IF ( [Series in view] = 1, AVERAGE ( Prices[Price] ) )
+		formatString: #,0.00
+		displayFolder: Prices
+		lineageTag: 22103e08-da8c-588a-8160-f2cb433835f9
+
+	/// Median price in the same period a year earlier.
+	measure 'Median price, previous year' = CALCULATE ( [Median price], DATEADD ( 'Calendar'[Date], -1, YEAR ) )
+		formatString: #,0.00
+		displayFolder: Prices
+		lineageTag: 2efb4ff1-0e0d-5ccd-96fc-3b5eb2f1ced8
+
+	/// Change of the median price across the selected markets. Note: the web app instead reports the median of each market's own change, which is less affected by markets entering or leaving the data.
+	measure 'Change in median vs previous year' = DIVIDE ( [Median price] - [Median price, previous year], [Median price, previous year] )
+		formatString: +0.0%;-0.0%;0.0%
+		displayFolder: Prices
+		lineageTag: d84f3f20-7d7f-5983-9ea6-0001464b2c09
+
+	/// Most recent period in the current filter.
+	measure 'Latest period' = MAX ( Prices[Period] )
+		formatString: yyyy-mm-dd
+		displayFolder: Coverage
+		lineageTag: e44fabf6-216c-5aed-8976-457a322dc6b4
+
+	/// Distinct markets with at least one price in the filter.
+	measure 'Markets reporting' = DISTINCTCOUNT ( Prices[Market ID] )
+		formatString: #,0
+		displayFolder: Coverage
+		lineageTag: 5fb207ce-7e2a-59f4-b8dc-6cae062c5ac9
+
+	/// Distinct countries with at least one price in the filter.
+	measure 'Countries reporting' = CALCULATE ( DISTINCTCOUNT ( Markets[Country] ), Prices )
+		formatString: #,0
+		displayFolder: Coverage
+		lineageTag: f9d02f27-34f6-5109-aaac-cc825b94cf7e
+
+	/// Distinct products with at least one price in the filter.
+	measure 'Products reported' = DISTINCTCOUNT ( Prices[Product ID] )
+		formatString: #,0
+		displayFolder: Coverage
+		lineageTag: cc631054-5546-5781-b8e3-97bcde6ea3b9
+
+	/// Share of records the source marks as estimated.
+	measure 'Estimated share' = DIVIDE ( CALCULATE ( [Price records], Prices[Record type] = "estimated" ), [Price records] )
+		formatString: 0.0%
+		displayFolder: Quality
+		lineageTag: 0f581814-233b-531f-8068-ca4c98913072
+
+	/// Share of records that are WFP's conversion of a local price to US dollars.
+	measure 'Converted share' = DIVIDE ( CALCULATE ( [Price records], Prices[Record type] = "converted" ), [Price records] )
+		formatString: 0.0%
+		displayFolder: Quality
+		lineageTag: 3a0cb545-5017-5cb0-b46c-efed45286e70
+
+	/// Citation of every dataset in the current filter, as the licences require.
+	measure Sources = CONCATENATEX ( VALUES ( Datasets[Attribution] ), Datasets[Attribution], UNICHAR ( 10 ) )
+		displayFolder: Attribution
+		lineageTag: 42fab1b0-d411-509c-b848-6b12507b3773
+
+	/// Distinct WFP town and city markets with a price in the filter.
+	measure 'City markets' = CALCULATE ( DISTINCTCOUNT ( Prices[Market ID] ), Markets[Market type] = "City market" )
+		formatString: #,0
+		displayFolder: Coverage
+		lineageTag: 38bbcf96-9876-580c-9e0d-f8f2c0ff34a6
+
+	/// First and last year with a price in the filter.
+	measure 'Years covered' = VAR f = MIN ( Prices[Year] ) VAR l = MAX ( Prices[Year] ) RETURN IF ( NOT ISBLANK ( f ), IF ( f = l, FORMAT ( f, "0" ), FORMAT ( f, "0" ) & "–" & FORMAT ( l, "0" ) ) )
+		displayFolder: Coverage
+		lineageTag: c4f501be-4ea8-593d-955a-cd2c31923e83
+
+	/// Latest period as a year (annual series) or month (monthly series).
+	measure Latest = VAR d = MAX ( Prices[Period] ) RETURN IF ( NOT ISBLANK ( d ), IF ( SELECTEDVALUE ( Prices[Frequency] ) = "monthly", FORMAT ( d, "mmm yyyy" ), FORMAT ( d, "yyyy" ) ) )
+		displayFolder: Coverage
+		lineageTag: 8dfeabbc-8955-5654-8131-808db024689c
+
+	/// Median price across the selected markets in the latest year with data. Blank when series are mixed.
+	measure 'Median price, latest year' = VAR y = YEAR ( MAX ( Prices[Period] ) ) RETURN CALCULATE ( [Median price], Prices[Year] = y, REMOVEFILTERS ( 'Calendar' ) )
+		formatString: #,0.00
+		displayFolder: Prices
+		lineageTag: 89789fb0-50e0-5a94-b77f-5fff71a1ae5c
+
+	/// Change in the median price from the year before the latest year to the latest year. For monthly series the latest year may be partial.
+	measure 'Change in latest year' = VAR y = YEAR ( MAX ( Prices[Period] ) ) VAR cur = CALCULATE ( [Median price], Prices[Year] = y, REMOVEFILTERS ( 'Calendar' ) ) VAR prev = CALCULATE ( [Median price], Prices[Year] = y - 1, REMOVEFILTERS ( 'Calendar' ) ) RETURN DIVIDE ( cur - prev, prev )
+		formatString: +0.0%;-0.0%;0.0%
+		displayFolder: Prices
+		lineageTag: 91082e70-c3fa-51cb-bbab-77dd5b13c8a8
+
+	/// Per market or country: its median price in its own latest year, if that year is within five years of the newest data in the selection. Keeps old or one-off values from dominating rankings.
+	measure 'Price in latest year' = VAR y = MAX ( Prices[Year] ) VAR newest = CALCULATE ( MAX ( Prices[Year] ), ALLSELECTED ( Markets ) ) RETURN IF ( y >= newest - 4, CALCULATE ( [Median price], Prices[Year] = y, REMOVEFILTERS ( 'Calendar' ) ) )
+		formatString: #,0.00
+		displayFolder: Prices
+		lineageTag: 1be50ce6-a844-5f9f-90ed-16a7d609ae2c
+
+	column 'Price ID'
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: price_id
+		lineageTag: b98fc20e-3a87-56c8-8a81-b7faf2762d58
+
+	column 'Dataset ID'
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: dataset_id
+		lineageTag: b2d7dbb7-8726-5725-954f-633e1e56debf
+
+	column 'Product ID'
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: product_id
+		lineageTag: c9640957-5064-526f-87d7-fffacd65de91
+
+	column 'Market ID'
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: market_id
+		lineageTag: f445eb51-58c0-5526-9b8f-9a8b7659a988
+
+	/// First day of the month, or 1 January for annual values.
+	column Period
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		summarizeBy: none
+		sourceColumn: period
+		lineageTag: 1a224b09-4df3-5dc2-9804-a5e37954b800
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column Year
+		dataType: int64
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: year
+		lineageTag: 92de60b4-9b7e-5293-ac67-724d81ff08e0
+
+	column Frequency
+		dataType: string
+		summarizeBy: none
+		sourceColumn: frequency
+		lineageTag: 2ce54bef-95f1-5416-8d00-0a497cf4fab6
+
+	/// In the record's own currency and unit. Never add prices from different series.
+	column Price
+		dataType: double
+		formatString: #,0.00
+		summarizeBy: sum
+		sourceColumn: price
+		lineageTag: 726338af-8d27-5fd0-8595-f6a24969b8d5
+
+	/// ISO code (KES, USD) or FAOSTAT's LCU/SLC, meaning each country's own currency.
+	column Currency
+		dataType: string
+		summarizeBy: none
+		sourceColumn: currency
+		lineageTag: f876f00b-86d5-5fdf-bd9f-b69f4e8a23eb
+
+	column 'Currency kind'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: currency_kind
+		lineageTag: f9199693-9f76-5153-82ee-1bb462f5584f
+
+	column Unit
+		dataType: string
+		summarizeBy: none
+		sourceColumn: unit
+		lineageTag: a49fb18d-f6ed-5f22-85d7-683850a9c7f4
+
+	column 'Price type'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: price_type
+		lineageTag: 55635587-ee04-56a8-9548-a64c405ac60e
+
+	/// observed, estimated (by the source) or converted (WFP's conversion of a local price to USD).
+	column 'Record type'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: record_type
+		lineageTag: 51b33bad-2e04-5658-a555-168ef9d00067
+
+	/// Price type, currency, unit and frequency. Only prices in the same series can be compared.
+	column Series
+		dataType: string
+		summarizeBy: none
+		sourceColumn: series
+		lineageTag: 55e6e1ec-14e1-5da4-8e6b-b3f78b753460
+
+	partition Prices = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database(Server, Database),
+				    Data = Source{[Schema = "reporting", Item = "fact_price"]}[Data]
+				in
+				    Data
+
+	annotation PBI_ResultType = Table

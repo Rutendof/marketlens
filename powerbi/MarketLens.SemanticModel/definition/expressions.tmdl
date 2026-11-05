@@ -1,0 +1,11 @@
+/// PostgreSQL host and port. The Docker Compose database listens on localhost:5440.
+expression Server = "localhost:5440" meta [IsParameterQuery = true, Type = "Text", IsParameterQueryRequired = true]
+	lineageTag: 7012da1c-8b7b-553d-a0d6-9ce22bda6da1
+
+	annotation PBI_ResultType = Text
+
+/// Database name (POSTGRES_DB in .env).
+expression Database = "marketlens" meta [IsParameterQuery = true, Type = "Text", IsParameterQueryRequired = true]
+	lineageTag: c7d3ac4e-e910-5fcd-8c07-62abe41a2afa
+
+	annotation PBI_ResultType = Text

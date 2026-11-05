@@ -1,0 +1,150 @@
+/// Every import attempt, with its data-quality result.
+table Imports
+	lineageTag: 46577ac5-2f78-5566-877d-701cda7872a4
+
+	measure 'Import attempts' = COUNTROWS ( Imports )
+		formatString: #,0
+		displayFolder: Quality
+		lineageTag: 331f112b-c725-5bad-9009-6b87a2774ba3
+
+	measure 'Total rows read' = SUM ( Imports[Rows read] )
+		formatString: #,0
+		displayFolder: Quality
+		lineageTag: e8b972f3-07f0-5ef3-b9ba-dd34d3cd9f8a
+
+	measure 'Total rows rejected' = SUM ( Imports[Rows rejected] )
+		formatString: #,0
+		displayFolder: Quality
+		lineageTag: c733fb95-188c-51e3-80ab-4ef78154e52b
+
+	/// Rejected rows as a share of in-scope rows (rows read minus rows excluded by design).
+	measure 'Rejected share' = DIVIDE ( [Total rows rejected], [Total rows read] - SUM ( Imports[Rows excluded] ) )
+		formatString: 0.00%
+		displayFolder: Quality
+		lineageTag: 90a0a54c-fd60-5f2f-91a8-56a312f60a05
+
+	column 'Import ID'
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: import_id
+		lineageTag: 9fd80cef-588c-553b-97f5-15d85c4d26e6
+
+	column 'Dataset ID'
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: dataset_id
+		lineageTag: 9d6c58f5-84eb-5edd-b3ab-2bc7c1d41eaf
+
+	column File
+		dataType: string
+		summarizeBy: none
+		sourceColumn: file_name
+		lineageTag: 7ecb6e06-95f0-5571-9b4b-1fae173ab2d0
+
+	column Status
+		dataType: string
+		summarizeBy: none
+		sourceColumn: status
+		lineageTag: 96d34e0a-417f-55a2-82e7-02bc1fca6ca9
+
+	column 'Started at'
+		dataType: dateTime
+		formatString: yyyy-mm-dd hh:nn
+		summarizeBy: none
+		sourceColumn: started_at
+		lineageTag: 9f43c34b-843b-5e22-926a-eb3dbf870780
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column 'Completed at'
+		dataType: dateTime
+		formatString: yyyy-mm-dd hh:nn
+		summarizeBy: none
+		sourceColumn: completed_at
+		lineageTag: 7db90296-ed92-50e4-8dae-923922ca370a
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column 'Import date'
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		summarizeBy: none
+		sourceColumn: import_date
+		lineageTag: 2114fcfe-0723-569a-8d76-183b5efa8889
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column 'Rows read'
+		dataType: int64
+		formatString: #,0
+		summarizeBy: sum
+		sourceColumn: rows_read
+		lineageTag: 32afce46-034f-59eb-8d67-e63f071192fd
+
+	column 'Records inserted'
+		dataType: int64
+		formatString: #,0
+		summarizeBy: sum
+		sourceColumn: records_inserted
+		lineageTag: 504ae637-b937-5f96-943c-09a99126c6df
+
+	column 'Records updated'
+		dataType: int64
+		formatString: #,0
+		summarizeBy: sum
+		sourceColumn: records_updated
+		lineageTag: afeec2a2-0a80-5a7f-80bd-af742a3166df
+
+	column 'Rows rejected'
+		dataType: int64
+		formatString: #,0
+		summarizeBy: sum
+		sourceColumn: rows_rejected
+		lineageTag: 87d96af2-5a88-5697-8a6c-862a51c65461
+
+	column 'Rows excluded'
+		dataType: int64
+		formatString: #,0
+		summarizeBy: sum
+		sourceColumn: rows_excluded
+		lineageTag: ec71e046-e484-5c03-9658-b05d9e00367c
+
+	column 'Quality check'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: validation_status
+		lineageTag: 942ed68f-e725-5ea3-8c95-247c5e645330
+
+	column 'Missing values'
+		dataType: int64
+		formatString: #,0
+		summarizeBy: sum
+		sourceColumn: missing_values
+		lineageTag: 64b0b54c-a118-57f3-97c1-c909505def42
+
+	column 'Duplicate records'
+		dataType: int64
+		formatString: #,0
+		summarizeBy: sum
+		sourceColumn: duplicate_records
+		lineageTag: 2765c4f3-bdd9-52bb-998a-e2856a94272c
+
+	column 'Invalid prices'
+		dataType: int64
+		formatString: #,0
+		summarizeBy: sum
+		sourceColumn: invalid_prices
+		lineageTag: 3d030dad-1ec7-5817-ab76-2e2958ae3601
+
+	partition Imports = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database(Server, Database),
+				    Data = Source{[Schema = "reporting", Item = "fact_import"]}[Data]
+				in
+				    Data
+
+	annotation PBI_ResultType = Table

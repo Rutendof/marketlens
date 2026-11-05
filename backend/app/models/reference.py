@@ -43,8 +43,10 @@ class Commodity(Base):
 
 
 class Market(Base):
-    """A place prices are reported for. `display_label` is the neutral name shown in the interface;
-    `source_name` and `source_country_code` preserve the original geography internally."""
+    """A place prices are reported for. For FAOSTAT this is a whole country (a national average price).
+
+    `source_name` is the name shown in the interface. `display_label` ("Market A", ...) is a stable short
+    code from when the interface hid country names; it is still assigned on import but no longer shown."""
 
     __tablename__ = "markets"
     __table_args__ = (CheckConstraint(f"market_type IN ({values(MarketType)})", name="market_type_valid"),)
@@ -57,3 +59,14 @@ class Market(Base):
     market_type: Mapped[str] = mapped_column(String(20))
     region_label: Mapped[str | None] = mapped_column(String(50))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class Country(Base):
+    """ISO 3166 countries, seeded by migration from app/reference/countries.csv. Static reference data: it links
+    FAOSTAT markets (M49 codes) and WFP markets (ISO3 codes) to one country for reporting."""
+
+    __tablename__ = "countries"
+
+    iso3: Mapped[str] = mapped_column(String(3), primary_key=True)
+    m49: Mapped[str] = mapped_column(String(3), unique=True)
+    name: Mapped[str] = mapped_column(String(100))

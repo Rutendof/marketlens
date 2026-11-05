@@ -1,0 +1,3 @@
+# Local Power BI Desktop state: per-user settings and the data cache.
+**/.pbi/localSettings.json
+**/.pbi/cache.abf

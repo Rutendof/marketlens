@@ -1,0 +1,59 @@
+/// Places prices are reported for: whole countries (FAOSTAT national prices) and town or city markets (WFP).
+table Markets
+	lineageTag: f9dd200f-05bd-5625-b6b1-7e328c4fc9ee
+
+	column 'Market ID'
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: market_id
+		lineageTag: 2de4342b-0a42-5b4f-8d17-8c13ad366b04
+
+	column Market
+		dataType: string
+		summarizeBy: none
+		sourceColumn: market_name
+		lineageTag: 1bd2df03-1a96-5bca-af82-ddee447a8367
+
+	column 'Market type'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: market_type
+		lineageTag: 6ddc4132-0ff2-566a-9a96-ae7ae2cf5d5e
+
+	column Source
+		dataType: string
+		summarizeBy: none
+		sourceColumn: source
+		lineageTag: a2e4c6b5-f086-5c54-a53b-f1dca39d437e
+
+	column 'Country code'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: country_iso3
+		lineageTag: e73fb4ca-ccf3-5ec2-a7e1-ee6857bdee4d
+
+	column Country
+		dataType: string
+		dataCategory: Country
+		summarizeBy: none
+		sourceColumn: country_name
+		lineageTag: c36d0cab-dc06-50c6-ad39-63542fa4e5bd
+
+	column Region
+		dataType: string
+		dataCategory: StateOrProvince
+		summarizeBy: none
+		sourceColumn: region
+		lineageTag: a81aa545-4713-5d17-928d-234b590c02dd
+
+	partition Markets = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database(Server, Database),
+				    Data = Source{[Schema = "reporting", Item = "dim_market"]}[Data]
+				in
+				    Data
+
+	annotation PBI_ResultType = Table

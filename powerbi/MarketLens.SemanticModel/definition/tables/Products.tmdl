@@ -1,0 +1,51 @@
+/// Products as each source names them. FAOSTAT and WFP products are separate, even for the same crop.
+table Products
+	lineageTag: 2fc8d4a2-6a18-5d27-b012-bc20744d4a90
+
+	column 'Product ID'
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: product_id
+		lineageTag: 308d66c7-cdf1-5c4a-96d9-4c516830c034
+
+	column Product
+		dataType: string
+		summarizeBy: none
+		sourceColumn: product_name
+		lineageTag: 226a4221-595f-50ba-b7ff-fd465c151977
+
+	column Category
+		dataType: string
+		summarizeBy: none
+		sourceColumn: category
+		lineageTag: 5684d23c-99e0-597d-826c-b9c4c6899f15
+
+	column Source
+		dataType: string
+		summarizeBy: none
+		sourceColumn: source
+		lineageTag: 54631a41-5c68-5739-aaa2-cdf472ff0834
+
+	column 'Code system'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: code_system
+		lineageTag: a8633b29-d27b-5895-a474-e8bab54285aa
+
+	column 'Product code'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: product_code
+		lineageTag: e6d458bb-1492-58e0-b2d9-ef8a7f6adf89
+
+	partition Products = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database(Server, Database),
+				    Data = Source{[Schema = "reporting", Item = "dim_product"]}[Data]
+				in
+				    Data
+
+	annotation PBI_ResultType = Table

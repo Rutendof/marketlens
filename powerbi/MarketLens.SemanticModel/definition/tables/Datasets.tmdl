@@ -1,0 +1,76 @@
+/// The public datasets behind the prices, with the attribution their licences require.
+table Datasets
+	lineageTag: bf6e2ddc-0073-564f-b33c-7c9f2aeb608c
+
+	column 'Dataset ID'
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: dataset_id
+		lineageTag: c7d2946a-c582-5073-bda5-08121bb41e2f
+
+	column Dataset
+		dataType: string
+		summarizeBy: none
+		sourceColumn: dataset_name
+		lineageTag: 4975dc7e-2832-5d3c-8b3f-b904bdb3934a
+
+	column Source
+		dataType: string
+		summarizeBy: none
+		sourceColumn: source
+		lineageTag: 851b6617-7ce2-5ae7-9458-56fb5a641dd1
+
+	column Publisher
+		dataType: string
+		summarizeBy: none
+		sourceColumn: publisher
+		lineageTag: e3dc70ff-4f71-5863-9b1a-9ef8ebf06b70
+
+	column 'Source URL'
+		dataType: string
+		dataCategory: WebUrl
+		summarizeBy: none
+		sourceColumn: source_url
+		lineageTag: 695ad6a6-ae71-586f-a8a5-8d5dbbc6a866
+
+	column Licence
+		dataType: string
+		summarizeBy: none
+		sourceColumn: licence
+		lineageTag: 3b26e336-7c3a-5e12-95fe-ee55710d0af5
+
+	column Attribution
+		dataType: string
+		summarizeBy: none
+		sourceColumn: attribution
+		lineageTag: ba446359-33f0-500a-aa33-b40f52d9e933
+
+	column 'Source last modified'
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		summarizeBy: none
+		sourceColumn: source_last_modified
+		lineageTag: 1924cd46-eec9-5e91-a01d-19d6f5f5fc31
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column 'Imported at'
+		dataType: dateTime
+		formatString: yyyy-mm-dd hh:nn
+		summarizeBy: none
+		sourceColumn: imported_at
+		lineageTag: 53e6754e-a6f0-52ac-8594-45c0c3f1f825
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	partition Datasets = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database(Server, Database),
+				    Data = Source{[Schema = "reporting", Item = "dim_dataset"]}[Data]
+				in
+				    Data
+
+	annotation PBI_ResultType = Table

@@ -1,0 +1,69 @@
+/// Daily calendar covering every price period. Marked as the model's date table.
+table Calendar
+	lineageTag: d11a0e5d-3ed3-55f7-95a7-dd4444c46ef9
+	dataCategory: Time
+
+	column Date
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		isKey
+		summarizeBy: none
+		sourceColumn: date
+		lineageTag: e1a00598-d2f6-5f0f-af0b-b08f95b5e724
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column Year
+		dataType: int64
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: year
+		lineageTag: 6de4e382-d07f-5055-8ed2-3abe087be40c
+
+	column Quarter
+		dataType: int64
+		formatString: 0
+		summarizeBy: none
+		sourceColumn: quarter
+		lineageTag: 5caa15d9-ddf4-5891-b6c8-72ed682a4cce
+
+	column 'Month number'
+		dataType: int64
+		formatString: 0
+		isHidden
+		summarizeBy: none
+		sourceColumn: month
+		lineageTag: 8e8b42cd-7b58-5e7e-a349-08cbd81b7ccd
+
+	column Month
+		dataType: string
+		summarizeBy: none
+		sourceColumn: month_name
+		sortByColumn: 'Month number'
+		lineageTag: 381a04ae-7e19-5f48-8a0d-dbb25ae81116
+
+	column 'Year-month'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: year_month
+		lineageTag: ef325be1-9bad-521f-a41f-efc6f3363b08
+
+	column 'Month start'
+		dataType: dateTime
+		formatString: mmm yyyy
+		summarizeBy: none
+		sourceColumn: month_start
+		lineageTag: 27f1deb8-2e3b-5c17-94ec-bf74c371318d
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	partition Calendar = m
+		mode: import
+		source =
+				let
+				    Source = PostgreSQL.Database(Server, Database),
+				    Data = Source{[Schema = "reporting", Item = "dim_date"]}[Data]
+				in
+				    Data
+
+	annotation PBI_ResultType = Table

@@ -1,0 +1,20 @@
+relationship 24863552-f9bf-5361-8e45-422beadbdce9
+	fromColumn: Prices.'Product ID'
+	toColumn: Products.'Product ID'
+
+relationship ed924412-20cf-5cee-83b9-94813f3d6ebf
+	fromColumn: Prices.'Market ID'
+	toColumn: Markets.'Market ID'
+
+relationship d7d09ffc-8310-5a3a-b1b1-e309c162192a
+	fromColumn: Prices.'Dataset ID'
+	toColumn: Datasets.'Dataset ID'
+
+relationship 3519159d-a197-5a2b-b515-f8d50fc02f1e
+	fromColumn: Prices.Period
+	toColumn: Calendar.Date
+
+relationship efc7c21a-e7d9-5b6b-897f-e4b28fafdad6
+	fromColumn: Imports.'Dataset ID'
+	toColumn: Datasets.'Dataset ID'
+

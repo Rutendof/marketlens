@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "Report",
+    "displayName": "MarketLens"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "a862b683-a5f2-4231-a3fc-88eb4a33b997"
+  }
+}
