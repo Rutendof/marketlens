@@ -8,16 +8,14 @@ import uuid
 from dataclasses import dataclass
 
 import pandas as pd
-from sqlalchemy import Connection, func, select, text
+from sqlalchemy import Connection, bindparam, func, select, text
 from sqlalchemy.dialects.postgresql import insert
 
 from app.models import Commodity, Market
 from app.services.labels import neutral_market_label
 
-COMMODITY_CODE_SYSTEM = "CPC"
-
 _STAGING_COLUMNS = [
-    "commodity_source_code", "market_source_id", "period_start", "frequency", "price", "currency",
+    "commodity_code_system", "commodity_source_code", "market_source_id", "period_start", "frequency", "price", "currency",
     "currency_scope", "unit", "price_type", "record_type", "source_flag",
 ]
 
@@ -33,11 +31,10 @@ class LoadResult:
 
 def _upsert_commodities(conn: Connection, records: pd.DataFrame) -> int:
     rows = (
-        records[["commodity_source_code", "commodity_name", "commodity_category"]]
-        .drop_duplicates("commodity_source_code")
-        .rename(columns={"commodity_source_code": "source_code", "commodity_name": "name",
-                         "commodity_category": "category"})
-        .assign(source_code_system=COMMODITY_CODE_SYSTEM)
+        records[["commodity_code_system", "commodity_source_code", "commodity_name", "commodity_category"]]
+        .drop_duplicates(["commodity_code_system", "commodity_source_code"])
+        .rename(columns={"commodity_code_system": "source_code_system", "commodity_source_code": "source_code",
+                         "commodity_name": "name", "commodity_category": "category"})
     )
     before = conn.scalar(select(func.count()).select_from(Commodity))
     stmt = insert(Commodity).values([{"id": uuid.uuid4(), **r} for r in rows.to_dict("records")])
@@ -49,10 +46,20 @@ def _upsert_commodities(conn: Connection, records: pd.DataFrame) -> int:
 
 
 def _insert_new_markets(conn: Connection, records: pd.DataFrame) -> int:
-    """Existing markets keep their label; new ones get the next neutral label in source-id order."""
-    markets = records[["market_source_id", "market_source_name", "market_country_code", "market_type"]]
+    """Existing markets keep their label (their source name is refreshed); new ones get the next neutral
+    label in source-id order."""
+    markets = records[["market_source_id", "market_source_name", "market_country_code", "market_region",
+                       "market_type"]]
     markets = markets.drop_duplicates("market_source_id")
-    existing = set(conn.scalars(select(Market.source_market_id)))
+    existing = {sid: name for sid, name in conn.execute(select(Market.source_market_id, Market.source_name))}
+    renamed = markets[markets.market_source_id.isin(existing)
+                      & (markets.market_source_name != markets.market_source_id.map(existing))]
+    if not renamed.empty:
+        conn.execute(
+            Market.__table__.update().where(Market.source_market_id == bindparam("sid"))
+            .values(source_name=bindparam("name")),
+            [{"sid": r.market_source_id, "name": r.market_source_name} for r in renamed.itertuples(index=False)],
+        )
     new = markets[~markets.market_source_id.isin(existing)]
     if new.empty:
         return 0
@@ -66,6 +73,7 @@ def _insert_new_markets(conn: Connection, records: pd.DataFrame) -> int:
             "source_name": r.market_source_name,
             "source_market_id": r.market_source_id,
             "source_country_code": r.market_country_code,
+            "region_label": r.market_region,
             "market_type": r.market_type,
         }
         for i, r in enumerate(new.itertuples(index=False))
@@ -76,7 +84,7 @@ def _insert_new_markets(conn: Connection, records: pd.DataFrame) -> int:
 def _copy_to_staging(conn: Connection, records: pd.DataFrame) -> None:
     conn.execute(text("""
         CREATE TEMP TABLE staging_prices (
-            commodity_source_code text, market_source_id text, period_start date, frequency text,
+            commodity_code_system text, commodity_source_code text, market_source_id text, period_start date, frequency text,
             price numeric(18, 4), currency text, currency_scope text, unit text, price_type text,
             record_type text, source_flag text
         ) ON COMMIT DROP
@@ -85,7 +93,7 @@ def _copy_to_staging(conn: Connection, records: pd.DataFrame) -> None:
     with raw.cursor() as cursor:
         with cursor.copy(f"COPY staging_prices ({', '.join(_STAGING_COLUMNS)}) FROM STDIN") as copy:
             for values in records[_STAGING_COLUMNS].itertuples(index=False, name=None):
-                copy.write_row(values)
+                copy.write_row(tuple(None if pd.isna(v) else v for v in values))
 
 
 _UPSERT_PRICES = text("""
@@ -97,7 +105,8 @@ _UPSERT_PRICES = text("""
         SELECT :dataset_id, c.id, m.id, s.period_start, s.frequency, s.price, s.currency,
                s.currency_scope, s.unit, s.price_type, s.record_type, s.source_flag
         FROM staging_prices s
-        JOIN commodities c ON c.source_code_system = :code_system AND c.source_code = s.commodity_source_code
+        JOIN commodities c ON c.source_code_system = s.commodity_code_system
+                          AND c.source_code = s.commodity_source_code
         JOIN markets m ON m.source_market_id = s.market_source_id
         ON CONFLICT ON CONSTRAINT uq_price_records_observation DO UPDATE
             SET price = EXCLUDED.price,
@@ -119,7 +128,7 @@ def load(conn: Connection, dataset_id: uuid.UUID, records: pd.DataFrame) -> Load
     markets_added = _insert_new_markets(conn, records)
     _copy_to_staging(conn, records)
     inserted, updated = conn.execute(
-        _UPSERT_PRICES, {"dataset_id": dataset_id, "code_system": COMMODITY_CODE_SYSTEM}
+        _UPSERT_PRICES, {"dataset_id": dataset_id}
     ).one()
     return LoadResult(
         inserted=inserted,

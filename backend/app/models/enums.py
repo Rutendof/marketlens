@@ -20,15 +20,18 @@ class PriceType(StrEnum):
 
 
 class MarketType(StrEnum):
-    PRODUCER = "producer"
+    PRODUCER = "producer"  # a whole country's national price (FAOSTAT)
     WHOLESALE = "wholesale"
     RETAIL = "retail"
+    CITY = "city"  # a named town or city market that may report retail and wholesale prices (WFP)
 
 
 class RecordType(StrEnum):
     OBSERVED = "observed"
     ESTIMATED = "estimated"
     SYNTHETIC = "synthetic"
+    # Derived by the source from another record, e.g. WFP's USD conversion of a local-currency price.
+    CONVERTED = "converted"
 
 
 class ImportStatus(StrEnum):

@@ -14,6 +14,7 @@ SOURCE_NAME = "Food and Agriculture Organization of the United Nations (FAO)"
 DATASET_NAME = "FAOSTAT: Producer Prices"
 SOURCE_URL = "https://www.fao.org/faostat/en/#data/PP"
 LICENCE = "CC-BY-4.0"
+COMMODITY_CODE_SYSTEM = "CPC"
 DESCRIPTION = (
     "National agricultural producer prices per tonne, annual from 1991 and monthly (local currency only) "
     "from 2010."
@@ -80,8 +81,15 @@ OTHER_CATEGORY = "Other"
 
 
 def read_raw(path: Path) -> pd.DataFrame:
-    """Read every column as text so no value is silently coerced before validation."""
-    return pd.read_csv(path, encoding="latin-1", dtype=str, keep_default_na=False)
+    """Read every column as text so no value is silently coerced before validation.
+
+    Current bulk files are UTF-8; older releases were latin-1. A strict UTF-8 read fails on latin-1
+    bytes, so trying UTF-8 first can't mis-decode either kind (the reverse order silently can).
+    """
+    try:
+        return pd.read_csv(path, encoding="utf-8", dtype=str, keep_default_na=False)
+    except UnicodeDecodeError:
+        return pd.read_csv(path, encoding="latin-1", dtype=str, keep_default_na=False)
 
 
 def validate_structure(raw: pd.DataFrame) -> None:
@@ -143,12 +151,14 @@ def transform(raw: pd.DataFrame) -> TransformResult:
     currency = df["Element Code"].map(lambda code: PRICE_ELEMENTS[code][0])
     records = pd.DataFrame(
         {
+            "commodity_code_system": COMMODITY_CODE_SYSTEM,
             "commodity_source_code": df["cpc"],
             "commodity_name": df["Item"].str.strip(),
             "commodity_category": df["cpc"].str[:3].map(CPC_CATEGORIES).fillna(OTHER_CATEGORY),
             "market_source_id": "faostat:" + df["Area Code"].str.strip(),
             "market_source_name": df["Area"].str.strip(),
             "market_country_code": _strip_quote(df["Area Code (M49)"]),
+            "market_region": None,
             "market_type": MarketType.PRODUCER.value,
             "period_start": pd.to_datetime(
                 pd.DataFrame({"year": year.astype(int), "month": month.where(~is_annual, 1).astype(int), "day": 1})

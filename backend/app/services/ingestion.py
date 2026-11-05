@@ -9,14 +9,16 @@ import uuid
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
+from types import ModuleType
 
 from sqlalchemy import Engine, insert, select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 
 from app.models import DataImportLog, DataQualityReport, Dataset
 from app.models.enums import ImportStatus, ValidationStatus
-from app.pipeline import faostat, loader, quality
+from app.pipeline import faostat, loader, quality, wfp
 from app.pipeline.base import SchemaError, SourceFile
+from app.schemas.datasets import UNEXPECTED_ERROR_PREFIX
 
 log = logging.getLogger(__name__)
 
@@ -43,15 +45,17 @@ def _now() -> datetime:
     return datetime.now(UTC)
 
 
-def _ensure_faostat_dataset(engine: Engine, accessed: datetime, last_modified: datetime | None) -> uuid.UUID:
+def _ensure_dataset(engine: Engine, source: ModuleType, accessed: datetime,
+                    last_modified: datetime | None) -> uuid.UUID:
+    """`source` is an adapter module (app.pipeline.faostat, app.pipeline.wfp) with its provenance constants."""
     values = {
-        "source_url": faostat.SOURCE_URL,
-        "licence": faostat.LICENCE,
-        "attribution": faostat.attribution((last_modified or accessed).year, f"{accessed.day} {accessed:%B %Y}"),
-        "description": faostat.DESCRIPTION,
+        "source_url": source.SOURCE_URL,
+        "licence": source.LICENCE,
+        "attribution": source.attribution((last_modified or accessed).year, f"{accessed.day} {accessed:%B %Y}"),
+        "description": source.DESCRIPTION,
     }
     stmt = pg_insert(Dataset).values(
-        id=uuid.uuid4(), source_name=faostat.SOURCE_NAME, dataset_name=faostat.DATASET_NAME, **values)
+        id=uuid.uuid4(), source_name=source.SOURCE_NAME, dataset_name=source.DATASET_NAME, **values)
     stmt = stmt.on_conflict_do_update(index_elements=["source_name", "dataset_name"], set_=values)
     with engine.begin() as conn:
         return conn.scalar(stmt.returning(Dataset.id))
@@ -79,14 +83,24 @@ def _finish_log(engine: Engine, log_id: uuid.UUID, status: ImportStatus, **value
             status=status.value, completed_at=_now(), **values))
 
 
-def import_faostat(engine: Engine, path: Path, *, force: bool = False,
-                   downloaded_at: datetime | None = None,
-                   source_last_modified: datetime | None = None,
-                   max_rejected_share: float = quality.MAX_REJECTED_SHARE) -> ImportOutcome:
-    """Import a FAOSTAT Producer Prices CSV. Re-importing the same file is skipped unless `force`."""
+def import_faostat(engine: Engine, path: Path, **kwargs) -> ImportOutcome:
+    """Import a FAOSTAT Producer Prices CSV."""
+    return import_file(engine, faostat, path, **kwargs)
+
+
+def import_wfp(engine: Engine, path: Path, **kwargs) -> ImportOutcome:
+    """Import one yearly WFP Global Food Prices CSV from HDX."""
+    return import_file(engine, wfp, path, **kwargs)
+
+
+def import_file(engine: Engine, adapter: ModuleType, path: Path, *, force: bool = False,
+                downloaded_at: datetime | None = None,
+                source_last_modified: datetime | None = None,
+                max_rejected_share: float = quality.MAX_REJECTED_SHARE) -> ImportOutcome:
+    """Import one file with `adapter`. Re-importing the same file is skipped unless `force`."""
     source = SourceFile.from_path(path)
     downloaded_at = downloaded_at or _now()
-    dataset_id = _ensure_faostat_dataset(engine, downloaded_at, source_last_modified)
+    dataset_id = _ensure_dataset(engine, adapter, downloaded_at, source_last_modified)
     log_id, already_imported = _start_log(engine, dataset_id, path, source.sha256)
 
     if already_imported and not force:
@@ -95,7 +109,7 @@ def import_faostat(engine: Engine, path: Path, *, force: bool = False,
         return ImportOutcome(log_id, ImportStatus.SKIPPED, message)
 
     try:
-        result = faostat.transform(faostat.read_raw(path))
+        result = adapter.transform(adapter.read_raw(path))
         report = quality.build_report(result, max_rejected_share)
         if report.validation_status is ValidationStatus.FAILED:
             data = report.report_data
@@ -118,7 +132,7 @@ def import_faostat(engine: Engine, path: Path, *, force: bool = False,
         return ImportOutcome(log_id, ImportStatus.FAILED, str(exc))
     except Exception as exc:
         log.exception("Import %s failed", log_id)
-        _finish_log(engine, log_id, ImportStatus.FAILED, error_message=f"{type(exc).__name__}: {exc}")
+        _finish_log(engine, log_id, ImportStatus.FAILED, error_message=f"{UNEXPECTED_ERROR_PREFIX} ({type(exc).__name__}): {exc}")
         raise
 
     _finish_log(engine, log_id, ImportStatus.SUCCEEDED, records_processed=result.rows_read,

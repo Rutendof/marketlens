@@ -12,12 +12,14 @@ import pandas as pd
 
 # Columns every adapter must produce, in this order.
 CANONICAL_COLUMNS = [
+    "commodity_code_system",
     "commodity_source_code",
     "commodity_name",
     "commodity_category",
     "market_source_id",
     "market_source_name",
     "market_country_code",
+    "market_region",
     "market_type",
     "period_start",
     "frequency",
@@ -38,12 +40,15 @@ class RejectReason(StrEnum):
     NON_POSITIVE_PRICE = "non_positive_price"
     INVALID_PERIOD = "invalid_period"
     UNKNOWN_FLAG = "unknown_flag"
+    UNKNOWN_PRICE_TYPE = "unknown_price_type"
+    MISSING_CURRENCY = "missing_currency"
     DUPLICATE = "duplicate"
 
 
 class ExcludeReason(StrEnum):
     UNSUPPORTED_ELEMENT = "unsupported_element"
     AGGREGATE_ITEM = "aggregate_item"
+    NON_FOOD = "non_food"
 
 
 class SchemaError(ValueError):
